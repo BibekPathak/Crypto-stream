@@ -1,0 +1,15 @@
+# Collectors
+solders>=0.21.0
+solana>=0.35.0
+websockets>=13.0
+aiohttp>=3.9.0
+
+# Kafka/Redpanda
+confluent-kafka>=2.3.0
+
+# Consumer
+duckdb>=0.10.0
+
+# Utils
+pydantic>=2.5.0
+python-dotenv>=1.0.0

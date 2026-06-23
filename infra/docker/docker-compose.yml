@@ -1,0 +1,83 @@
+services:
+  redpanda:
+    image: redpandadata/redpanda:v24.1.4
+    container_name: redpanda
+    command: >
+      redpanda start
+      --kafka-addr 0.0.0.0:9092
+      --advertise-kafka-addr 127.0.0.1:9092
+      --pandaproxy-addr 0.0.0.0:8080
+      --advertise-pandaproxy-addr localhost:8080
+      --schema-registry-addr 0.0.0.0:8081
+      --unsafe-bypass-fsync=true
+      --overprovisioned
+      --reserve-memory=0M
+    ports:
+      - "19092:9092"
+      - "8080:8080"
+      - "8081:8081"
+    environment:
+      - REDPANDA_AUTO_CREATE_TOPICS=true
+    network_mode: host
+
+  redpanda-console:
+    image: redpandadata/console:v2.3.4
+    container_name: redpanda-console
+    depends_on:
+      - redpanda
+    ports:
+      - "8082:8080"
+    environment:
+      - KAFKA_BROKERS=localhost:9092
+      - KAFKA_SCHEMAREGISTRY_URL=http://localhost:8081
+    network_mode: host
+
+  solana-collector:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.collectors
+    container_name: solana-collector
+    command: python -m collectors.solana.main
+    environment:
+      - REDPANDA_BROKERS=127.0.0.1:9092
+      - SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
+    depends_on:
+      - redpanda
+    network_mode: host
+    restart: unless-stopped
+
+  binance-collector:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.collectors
+    container_name: binance-collector
+    command: python -m collectors.binance.main
+    environment:
+      - REDPANDA_BROKERS=127.0.0.1:9092
+    depends_on:
+      - redpanda
+    network_mode: host
+    restart: unless-stopped
+
+  consumer:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.collectors
+    container_name: consumer
+    command: python -m consumer.main
+    environment:
+      - REDPANDA_BROKERS=127.0.0.1:9092
+      - DUCKDB_PATH=/data/cryptostream.db
+    volumes:
+      - duckdb-data:/data
+    depends_on:
+      - redpanda
+    network_mode: host
+    restart: unless-stopped
+
+networks:
+  cryptostream:
+    driver: bridge
+
+volumes:
+  duckdb-data:

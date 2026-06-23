@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+.env
+*.db
+*.db.wal
+.venv/
+venv/
+
+.DS_Store
+*.log
+
+# DuckDB lock files
+*.db.lock
+
+# Docker
+.infra/docker/data/
